@@ -1,0 +1,54 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: # Permite deploy manual
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Deploy to server
+      env:
+        SERVER_HOST: ${{ secrets.SERVER_HOST }}
+        SERVER_USER: ${{ secrets.SERVER_USER }}
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      run: |
+        # Crear directorio .ssh si no existe
+        mkdir -p ~/.ssh
+        echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+        chmod 600 ~/.ssh/id_rsa
+        
+        # Agregar el host a known_hosts
+        ssh-keyscan -H $SERVER_HOST >> ~/.ssh/known_hosts
+        
+        # Deploy script
+        ssh $SERVER_USER@$SERVER_HOST << 'EOF'
+          cd /path/to/your/project  # Cambiar por la ruta real
+          
+          # Pull latest changes
+          git pull origin main
+          
+          # Stop existing containers
+          docker-compose down
+          
+          # Build and start new containers
+          docker-compose up --build -d
+          
+          # Clean up old images
+          docker image prune -f
+          
+          echo "✅ Deployment completed successfully"
+        EOF
+        
+    - name: Health check
+      run: |
+        sleep 30  # Wait for services to start
+        curl -f http://${{ secrets.SERVER_HOST }}:8000/products || exit 1
+        echo "✅ Health check passed"

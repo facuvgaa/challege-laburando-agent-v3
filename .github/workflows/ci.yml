@@ -1,0 +1,86 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.12'
+        
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        
+    - name: Run tests
+      run: |
+        python -m pytest tests/ -v
+        
+    - name: Test API endpoints
+      run: |
+        python -c "
+        import sys
+        sys.path.append('.')
+        from api.main import app
+        from fastapi.testclient import TestClient
+        client = TestClient(app)
+        response = client.get('/products')
+        assert response.status_code == 200
+        print('✅ API test passed')
+        "
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+      
+    - name: Build API Docker image
+      run: |
+        docker build -f Dockerfile.api -t laburando-api:test .
+        
+    - name: Build Chat Docker image
+      run: |
+        docker build -f Dockerfile.chat -t laburando-chat:test .
+        
+    - name: Build WhatsApp Docker image
+      run: |
+        docker build -f Dockerfile.whatsapp -t laburando-whatsapp:test .
+        
+    - name: Test Docker Compose
+      run: |
+        # Test that docker-compose can build all services
+        docker-compose config
+        echo "✅ Docker Compose configuration is valid"
+
+  security-scan:
+    runs-on: ubuntu-latest
+    needs: test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Run security scan
+      run: |
+        pip install safety bandit
+        safety check -r requirements.txt
+        bandit -r api/ agent/ -f json -o security-report.json || true
+        echo "✅ Security scan completed"
