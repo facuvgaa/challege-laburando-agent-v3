@@ -54,7 +54,7 @@ case "${1:-help}" in
         echo -e "${BLUE}🚀 Iniciando servicios...${NC}"
         check_docker
         check_env
-        docker-compose up -d
+        docker compose up -d
         echo -e "${GREEN}✅ Servicios iniciados.${NC}"
         echo "API: http://localhost:8000"
         echo "Chat: http://localhost:8001"
@@ -64,22 +64,22 @@ case "${1:-help}" in
     "stop")
         echo -e "${YELLOW}🛑 Parando servicios...${NC}"
         check_docker
-        docker-compose down
+        docker compose down
         echo -e "${GREEN}✅ Servicios parados.${NC}"
         ;;
     
     "restart")
         echo -e "${BLUE}🔄 Reiniciando servicios...${NC}"
         check_docker
-        docker-compose down
-        docker-compose up -d
+        docker compose down
+        docker compose up -d
         echo -e "${GREEN}✅ Servicios reiniciados.${NC}"
         ;;
     
     "logs")
         echo -e "${BLUE}📋 Mostrando logs...${NC}"
         check_docker
-        docker-compose logs -f
+        docker compose logs -f
         ;;
     
     "test")
@@ -94,14 +94,14 @@ case "${1:-help}" in
     "build")
         echo -e "${BLUE}🔨 Construyendo imágenes Docker...${NC}"
         check_docker
-        docker-compose build
+        docker compose build
         echo -e "${GREEN}✅ Imágenes construidas.${NC}"
         ;;
     
     "clean")
         echo -e "${YELLOW}🧹 Limpiando contenedores e imágenes...${NC}"
         check_docker
-        docker-compose down --rmi all --volumes --remove-orphans
+        docker compose down --rmi all --volumes --remove-orphans
         docker system prune -f
         echo -e "${GREEN}✅ Limpieza completada.${NC}"
         ;;
@@ -109,7 +109,7 @@ case "${1:-help}" in
     "status")
         echo -e "${BLUE}📊 Estado de los servicios:${NC}"
         check_docker
-        docker-compose ps
+        docker compose ps
         echo ""
         echo -e "${BLUE}🔍 Verificando endpoints:${NC}"
         if curl -s http://localhost:8000/products > /dev/null; then

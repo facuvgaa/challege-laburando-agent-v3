@@ -14,7 +14,19 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
       
+    - name: Check deployment secrets
+      id: check-secrets
+      run: |
+        if [ -z "${{ secrets.SERVER_HOST }}" ] || [ -z "${{ secrets.SERVER_USER }}" ] || [ -z "${{ secrets.SSH_PRIVATE_KEY }}" ]; then
+          echo "⚠️ Deployment secrets not configured"
+          echo "deploy_enabled=false" >> $GITHUB_OUTPUT
+        else
+          echo "✅ Deployment secrets configured"
+          echo "deploy_enabled=true" >> $GITHUB_OUTPUT
+        fi
+        
     - name: Deploy to server
+      if: steps.check-secrets.outputs.deploy_enabled == 'true'
       env:
         SERVER_HOST: ${{ secrets.SERVER_HOST }}
         SERVER_USER: ${{ secrets.SERVER_USER }}
@@ -30,25 +42,27 @@ jobs:
         
         # Deploy script
         ssh $SERVER_USER@$SERVER_HOST << 'EOF'
-          cd /path/to/your/project  # Cambiar por la ruta real
+          cd /opt/laburando-v3  # Cambiar por la ruta real del servidor
           
-          # Pull latest changes
-          git pull origin main
-          
-          # Stop existing containers
-          docker-compose down
-          
-          # Build and start new containers
-          docker-compose up --build -d
-          
-          # Clean up old images
-          docker image prune -f
-          
-          echo "✅ Deployment completed successfully"
+          # Usar el script de deployment
+          ./scripts/deploy.sh deploy
         EOF
         
     - name: Health check
+      if: steps.check-secrets.outputs.deploy_enabled == 'true'
       run: |
         sleep 30  # Wait for services to start
         curl -f http://${{ secrets.SERVER_HOST }}:8000/products || exit 1
         echo "✅ Health check passed"
+        
+    - name: Deployment skipped
+      if: steps.check-secrets.outputs.deploy_enabled == 'false'
+      run: |
+        echo "ℹ️ Deployment skipped - secrets not configured"
+        echo "To enable automatic deployment:"
+        echo "1. Go to repository Settings > Secrets and variables > Actions"
+        echo "2. Add these secrets:"
+        echo "   - SERVER_HOST: your-server.com"
+        echo "   - SERVER_USER: your-username"
+        echo "   - SSH_PRIVATE_KEY: your-private-ssh-key"
+        echo "3. Update the deployment path in .github/workflows/deploy.yml"

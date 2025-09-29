@@ -77,8 +77,8 @@ jobs:
         
     - name: Test Docker Compose
       run: |
-        # Test that docker-compose can build all services
-        docker-compose config
+        # Test that docker compose can build all services
+        docker compose config
         echo "✅ Docker Compose configuration is valid"
 
   security-scan:
