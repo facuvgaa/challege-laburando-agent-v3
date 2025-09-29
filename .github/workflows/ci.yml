@@ -24,6 +24,10 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         
+    - name: Setup test database
+      run: |
+        python scripts/setup_test_db.py
+        
     - name: Run unit tests (without API key)
       run: |
         python -m pytest tests/ -v -k "not TestAgentIntegration"
