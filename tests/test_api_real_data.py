@@ -196,8 +196,8 @@ class TestCreateCartEndpointReal:
         
         response = client.post("/carts", json=cart_data)
         
-        # Debería crear el carrito pero con el producto inexistente
-        assert response.status_code == 201
+        # Debería devolver error 400 para producto inexistente
+        assert response.status_code == 400
     
     def test_create_cart_invalid_data(self, setup_real_db):
         """Prueba crear carrito con datos inválidos"""
