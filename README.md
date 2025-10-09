@@ -260,12 +260,45 @@ cd laburando-v3
 echo "GEMINI_API_KEY=tu_api_key" > .env
 ```
 
-### 3. Levantar servicios
+### 3. Despliegue Automático con Base de Datos
+
+#### 🗄️ **Inicialización Automática de Base de Datos**
+El script de deploy incluye inicialización automática de la base de datos:
+
 ```bash
-docker compose up -d
+# Deploy completo (incluye inicialización automática de DB)
+./scripts/deploy.sh deploy
+
+# Solo inicializar base de datos
+./scripts/deploy.sh init-db
+
+# Health check (verifica DB + servicios)
+./scripts/deploy.sh health
+
+# Ver ayuda completa
+./scripts/deploy.sh help
 ```
 
-### 4. Verificar funcionamiento
+#### **¿Qué hace automáticamente?**
+- ✅ **Verifica** si existe `data/productos.db`
+- ✅ **Instala** dependencias Python si es necesario (`pandas`, `openpyxl`)
+- ✅ **Crea** base de datos con datos de prueba desde `scripts/setup_test_db.py`
+- ✅ **Carga datos reales** si existe `db/products.xlsx`:
+  - Ejecuta `db/carga_carrito.py` (crea tablas de carritos)
+  - Ejecuta `db/carga_db.py` (carga productos desde Excel)
+- ✅ **Verifica** que la base de datos esté funcionando en health checks
+
+### 4. Despliegue Manual (alternativo)
+```bash
+# Levantar servicios manualmente
+docker compose up -d
+
+# Verificar funcionamiento
+curl http://localhost:8000/products
+curl http://localhost:8001/chat -X POST -H "Content-Type: application/json" -d '{"message": "hola"}'
+```
+
+### 5. Verificar funcionamiento
 ```bash
 # Ver logs
 docker compose logs -f
@@ -291,6 +324,21 @@ docker compose logs -f api
 ### Estado de contenedores
 ```bash
 docker compose ps
+```
+
+### 🛠️ Comandos de Deployment Avanzados
+```bash
+# Health check completo (verifica DB + servicios)
+./scripts/deploy.sh health
+
+# Crear backup del proyecto actual
+./scripts/deploy.sh backup
+
+# Rollback al último backup
+./scripts/deploy.sh rollback
+
+# Ver ayuda completa del script
+./scripts/deploy.sh help
 ```
 
 ## 🛡️ Seguridad
@@ -405,6 +453,8 @@ Si tienes problemas:
 2. Revisa los logs: `docker compose logs`
 3. Verifica la API key de Gemini
 4. Asegúrate de que los puertos 8000 y 8001 estén libres
+5. **Problema con base de datos**: Ejecuta `./scripts/deploy.sh init-db` para recrear la base de datos
+6. **Health check completo**: Ejecuta `./scripts/deploy.sh health` para verificar todos los servicios
 
 ## 🎉 ¡Listo!
 

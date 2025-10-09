@@ -54,6 +54,59 @@ check_services() {
     echo -e "${GREEN}✅ Servicios verificados${NC}"
 }
 
+# Función para verificar base de datos
+check_database() {
+    echo -e "${BLUE}🗄️ Verificando base de datos...${NC}"
+    
+    # Crear directorio data si no existe
+    mkdir -p $PROJECT_DIR/data
+    
+    # Verificar si la base de datos existe
+    if [ ! -f "$PROJECT_DIR/data/productos.db" ]; then
+        echo -e "${YELLOW}⚠️ Base de datos no encontrada, será creada${NC}"
+        return 1
+    else
+        echo -e "${GREEN}✅ Base de datos encontrada${NC}"
+        return 0
+    fi
+}
+
+# Función para inicializar base de datos
+init_database() {
+    echo -e "${BLUE}🗄️ Inicializando base de datos...${NC}"
+    
+    # Ir al directorio del proyecto
+    cd $PROJECT_DIR
+    
+    # Verificar si Python está disponible
+    if ! python3 --version > /dev/null 2>&1; then
+        echo -e "${RED}❌ Python3 no está disponible${NC}"
+        exit 1
+    fi
+    
+    # Verificar si pandas está instalado
+    if ! python3 -c "import pandas" > /dev/null 2>&1; then
+        echo -e "${YELLOW}📦 Instalando dependencias de Python...${NC}"
+        pip3 install pandas openpyxl
+    fi
+    
+    # Crear base de datos con datos de prueba
+    echo -e "${YELLOW}📊 Creando base de datos con datos de prueba...${NC}"
+    python3 scripts/setup_test_db.py
+    
+    # Si existe el archivo Excel, cargar datos reales
+    if [ -f "db/products.xlsx" ]; then
+        echo -e "${YELLOW}📊 Cargando datos desde Excel...${NC}"
+        cd db
+        python3 carga_carrito.py
+        python3 carga_db.py
+        cd ..
+        echo -e "${GREEN}✅ Base de datos inicializada con datos reales${NC}"
+    else
+        echo -e "${GREEN}✅ Base de datos inicializada con datos de prueba${NC}"
+    fi
+}
+
 # Función para deployment
 deploy() {
     echo -e "${BLUE}🔄 Iniciando deployment...${NC}"
@@ -69,6 +122,11 @@ deploy() {
     if [ ! -f "docker-compose.yml" ]; then
         echo -e "${RED}❌ docker-compose.yml no encontrado${NC}"
         exit 1
+    fi
+    
+    # Verificar e inicializar base de datos si es necesario
+    if ! check_database; then
+        init_database
     fi
     
     # Parar contenedores existentes
@@ -92,6 +150,14 @@ health_check() {
     
     # Esperar a que los servicios estén listos
     sleep 30
+    
+    # Verificar base de datos
+    if [ -f "$PROJECT_DIR/data/productos.db" ]; then
+        echo -e "${GREEN}✅ Base de datos: OK${NC}"
+    else
+        echo -e "${RED}❌ Base de datos: No encontrada${NC}"
+        return 1
+    fi
     
     # Verificar API
     if curl -f http://localhost:8000/products > /dev/null 2>&1; then
@@ -155,6 +221,7 @@ show_help() {
     echo "  ${GREEN}rollback${NC}   - Rollback al último backup"
     echo "  ${GREEN}health${NC}     - Solo health check"
     echo "  ${GREEN}backup${NC}     - Solo crear backup"
+    echo "  ${GREEN}init-db${NC}    - Solo inicializar base de datos"
     echo "  ${GREEN}help${NC}       - Mostrar esta ayuda"
     echo ""
     echo "Variables de entorno:"
@@ -180,6 +247,11 @@ main() {
             ;;
         "backup")
             create_backup
+            ;;
+        "init-db")
+            check_services
+            init_database
+            echo -e "${GREEN}✅ Base de datos inicializada${NC}"
             ;;
         "help"|*)
             show_help
