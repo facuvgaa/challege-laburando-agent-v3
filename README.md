@@ -255,7 +255,7 @@ sudo chmod +x /usr/local/bin/docker-compose
 
 ### 2. Clonar y configurar
 ```bash
-git clone <tu-repo-url>
+git clone https://github.com/facuvgaa/challege-laburando-agent-v3
 cd laburando-v3
 echo "GEMINI_API_KEY=tu_api_key" > .env
 ```
