@@ -45,7 +45,7 @@ Un sistema completo de e-commerce con bot de WhatsApp que permite a los usuarios
 
 ### 1. Clonar el repositorio
 ```bash
-git clone <tu-repo-url>
+git clone https://github.com/facuvgaa/challege-laburando-agent-v3
 cd laburando-v3
 ```
 
